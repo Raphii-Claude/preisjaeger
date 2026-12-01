@@ -145,8 +145,9 @@ async function kleinanzeigen(q) {
     const ext = r.rich_snippet?.top?.detected_extensions || r.rich_snippet?.bottom?.detected_extensions || {};
     const txt = [r.snippet, ...(r.rich_snippet?.top?.extensions || []), ...(r.rich_snippet?.bottom?.extensions || [])].join(" ");
     const m = txt.match(/(?:CHF|Fr\.)\s*([\d'’.,]+)/i) || txt.match(/([\d'’]{1,7}\.\d{2})\s*(?:CHF|Fr\.)?/);
-    const price = toPrice(ext.price) ?? (m ? toPrice(m[1]) : null);
-    const title = String(r.title || "").replace(/\s*[|\-–]\s*(Kaufen auf Ricardo|Acheter sur Ricardo|ricardo\.ch|Ricardo|tutti\.ch|tutti).*$/i, "").trim();
+    const tm = String(r.title || "").match(/(?:CHF|Fr\.)\s*([\d'’.,]+)/i);
+    const price = (tm ? toPrice(tm[1]) : null) ?? toPrice(ext.price) ?? (m ? toPrice(m[1]) : null);
+    const title = String(r.title || "").replace(/\s+für\s+(CHF|Fr\.)\s*[\d'’.,]+/i, "").replace(/\s*[|\-–]\s*(Kaufen auf Ricardo|Acheter sur Ricardo|ricardo\.ch|Ricardo|tutti\.ch|tutti).*$/i, "").trim();
     return title ? { title, price, url, img: typeof r.thumbnail === "string" && r.thumbnail.startsWith("https://") ? r.thumbnail : null, source: isRic ? "Ricardo" : "Tutti", cond: "Occasion" } : null;
   }).filter(Boolean);
 }
