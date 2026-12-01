@@ -24,9 +24,13 @@ const ACCESSORY = ("ersatzteil ersatzteile ersatz teile teil zubehör zubehoer a
   "kette ritzel kettensatz kettenrad batterie sitzbank sattel verkleidung lenker kupplung luftfilter ölfilter oelfilter dichtung " +
   "vergaser kolben zylinder schalthebel fussraste kennzeichenhalter scheinwerfer rücklicht ruecklicht tankdeckel windschild scheibe " +
   "aufkleber sticker dekor decal poster buch handbuch werkstatthandbuch reparaturanleitung anleitung " +
-  "modell modellauto miniatur spielzeug lego playmobil " +
+  "modell modellauto miniatur spielzeug lego playmobil kinder kids enfants kindermotorrad massstab model scale " +
   "ohrpolster fernbedienung ersatzakku bildschirmreparatur reparatur defekt bastler motorschaden " +
   "abdeckung abdeckplane plane garage cover").split(" ");
+
+// Mindestpreis bei allgemeinen Begriffen: ein ganzes Motorrad kostet nicht 80 Franken
+const CATEGORY_MIN = { motorrad: 1000, motorrader: 1000, toff: 1000, moto: 1000, motorbike: 1000, roller: 300, scooter: 300, auto: 1500, autos: 1500,
+  ebike: 400, "e-bike": 400, velo: 80, fahrrad: 80, handy: 40, smartphone: 40, laptop: 120, notebook: 120, fernseher: 100, tv: 100 };
 
 const norm = s => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
 const squash = s => norm(s).replace(/[^a-z0-9]/g, "");
@@ -39,6 +43,8 @@ function filterOffers(query, offers, opts = {}) {
   const must = qWords.filter(w => !GENERIC.has(w) && w.length >= 2);
   const blocked = ACCESSORY.map(norm).filter(w => !qSet.has(w));
   const kept = [], hidden = [];
+  const catMin = Math.max(0, ...qWords.map(w => CATEGORY_MIN[w] || 0));
+  if (!opts.min && catMin) opts = { ...opts, min: catMin };
 
   for (const o of offers) {
     const t = norm(o.title);
@@ -51,7 +57,7 @@ function filterOffers(query, offers, opts = {}) {
     // 2) Zubehör-/Teile-Wörter
     else if (blocked.some(w => tw.has(w) || (w.length >= 6 && t.includes(w)))) why = "Zubehör/Teil";
     // 3) Massstab-Modelle wie 1:12
-    else if (/\b1\s?:\s?\d{1,3}\b/.test(t)) why = "Modell";
+    else if (/\b1\s?[:/]\s?\d{1,3}\b/.test(t)) why = "Modell";
     // 4) Preisgrenzen des Nutzers
     else if (opts.min && o.price != null && o.price < opts.min) why = "unter Mindestpreis";
     else if (opts.max && o.price != null && o.price > opts.max) why = "über Höchstpreis";
