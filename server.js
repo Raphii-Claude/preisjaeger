@@ -142,8 +142,12 @@ const serp = params => get(`https://serpapi.com/search.json?${new URLSearchParam
 // Ricardo- und Tutti-Inserate über die Google-Suche, nur auf diesen zwei Seiten
 async function kleinanzeigen(q) {
   if (!SERPAPI_KEY) return [];
-  const d = await serp({ engine: "google", q: `${q} (site:ricardo.ch/de/a OR site:tutti.ch/de/vi)`, num: "40" });
-  return (d.organic_results || []).map(r => {
+  // Getrennte Abfragen, sonst zeigt Google fast nur Ricardo
+  const [ric, tut] = await Promise.all([
+    serp({ engine: "google", q: `${q} site:ricardo.ch/de/a`, num: "30" }).catch(() => ({})),
+    serp({ engine: "google", q: `${q} site:tutti.ch/de/vi`, num: "30" }).catch(() => ({})),
+  ]);
+  return [...(ric.organic_results || []), ...(tut.organic_results || [])].map(r => {
     const url = abs(r.link, "https://www.google.ch");
     if (!url) return null;
     const isRic = /ricardo\.ch\/[a-z]{2}\/a\//.test(url), isTut = /tutti\.ch\/[a-z]{2}\/vi\//.test(url);
