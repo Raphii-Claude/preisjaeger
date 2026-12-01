@@ -67,8 +67,8 @@ function filterOffers(query, offers, opts = {}) {
   // 5) Ausreisser nach unten: Teile ohne verräterisches Wort sind meist viel billiger als das Produkt
   if (kept.filter(o => o.price != null).length >= 5) {
     const p = kept.map(o => o.price).filter(x => x != null).sort((a, b) => a - b);
-    const p75 = p[Math.floor(p.length * 0.75)];
-    const floor = p75 * 0.2;
+    const p90 = p[Math.floor(p.length * 0.9)];
+    const floor = p90 * 0.2;
     for (let i = kept.length - 1; i >= 0; i--) if (kept[i].price != null && kept[i].price < floor) hidden.push({ ...kept.splice(i, 1)[0], why: "verdächtig billig" });
   }
   return { kept, hidden };
